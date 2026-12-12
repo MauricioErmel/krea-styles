@@ -45,15 +45,20 @@ async function loadDatasets() {
 let toastTimeout = null;
 let toastFadeTimeout = null;
 
-function showToast(message) {
+function showToast(message, isError = false) {
     const toast = document.getElementById('toast');
     if (!toast) return;
 
     if (toastTimeout) clearTimeout(toastTimeout);
     if (toastFadeTimeout) clearTimeout(toastFadeTimeout);
 
-    toast.classList.remove('visible', 'fading');
-    toast.textContent = `✓ ${message}`;
+    toast.classList.remove('visible', 'fading', 'toast-error');
+    if (isError) {
+        toast.classList.add('toast-error');
+        toast.textContent = `✕ ${message}`;
+    } else {
+        toast.textContent = `✓ ${message}`;
+    }
 
     void toast.offsetWidth; // Force reflow
     toast.classList.add('visible');
@@ -61,9 +66,9 @@ function showToast(message) {
     toastTimeout = setTimeout(() => {
         toast.classList.add('fading');
         toastFadeTimeout = setTimeout(() => {
-            toast.classList.remove('visible', 'fading');
+            toast.classList.remove('visible', 'fading', 'toast-error');
         }, 400);
-    }, 1800);
+    }, isError ? 3200 : 1800);
 }
 
 // ---- Copy to Clipboard Utility ----

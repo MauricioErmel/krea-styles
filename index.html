@@ -286,15 +286,14 @@
                 </div>
                 <div class="builder-actions">
                     <button type="button" id="btn-copy-prompt-top" class="btn btn-accent">Copy Complete Prompt</button>
-                    <button type="button" id="btn-copy-comfy-queue-top" class="btn btn-comfy-queue"
-                        title="Copy prompt formatted for comfy_queue">
+                    <button type="button" id="btn-dispatch-comfy-top" class="btn btn-comfy-queue"
+                        title="Dispatch prompt directly to ComfyUI via comfy_queue">
                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-                            style="vertical-align:-1px;margin-right:4px;">
-                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                            stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+                            style="vertical-align:-2px;margin-right:4px;">
+                            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
                         </svg>
-                        Copy for ComfyQueue
+                        <span class="btn-dispatch-label">DISPATCH TO COMFYUI</span>
                     </button>
                     <button type="button" id="btn-clear-all" class="btn btn-danger">Clear All</button>
                 </div>
@@ -385,12 +384,12 @@
                 </div>
             </div>
 
-            <!-- Resolution (Dimensions & Aspect Ratio Helper) -->
+            <!-- Generation Settings (Resolution, Sampler & Batch Parameters) -->
             <div class="form-card resolution-card">
                 <div class="card-section-title">
                     <div class="card-title-left">
-                        <span>RESOLUTION</span>
-                        <span class="tag-badge">Pixel dimensions &amp; aspect ratio helper</span>
+                        <span>GENERATION SETTINGS</span>
+                        <span class="tag-badge">Resolution, sampler &amp; batch parameters</span>
                     </div>
                     <div class="resolution-summary-badge" id="res-summary-badge">
                         1.00 MP • 1000 × 1000
@@ -476,6 +475,11 @@
                         <input type="number" id="steps-input" class="res-number-input" value="8" min="1" max="150"
                             step="1">
                     </div>
+                    <div class="batch-input-group">
+                        <label for="batch-size-input">BATCH</label>
+                        <input type="number" id="batch-size-input" class="res-number-input" value="2" min="1" max="64"
+                            step="1" placeholder="2" title="Batch Size (Node 10)">
+                    </div>
                 </div>
             </div>
 
@@ -510,26 +514,53 @@
                 </div>
             </div>
 
+            <!-- ComfyUI Dispatch Settings (Workflow & Server URL) -->
+            <div id="comfy-dispatch-card" class="form-card comfy-dispatch-card">
+                <div class="card-section-title">
+                    <div class="card-title-left">
+                        <span>COMFYUI DISPATCH</span>
+                        <span class="tag-badge">comfy_queue bridge</span>
+                    </div>
+                    <div class="comfy-status-badge" id="comfy-status-badge" title="ComfyUI &amp; comfy_queue bridge status">
+                        <span class="comfy-status-dot status-connecting" id="comfy-status-dot"></span>
+                        <span id="comfy-status-text">CONNECTING...</span>
+                    </div>
+                </div>
+                <div class="comfy-dispatch-grid">
+                    <div class="comfy-field-group comfy-field-workflow">
+                        <label for="active-workflow-name">ACTIVE WORKFLOW</label>
+                        <select id="active-workflow-name" class="comfy-dispatch-input comfy-workflow-select"
+                            aria-label="Active Base Workflow">
+                            <option value="workflow.json" selected>workflow.json</option>
+                        </select>
+                    </div>
+                    <div class="comfy-field-group comfy-field-url">
+                        <label for="server-url-input">SERVER API URL</label>
+                        <input type="text" id="server-url-input" class="comfy-dispatch-input"
+                            placeholder="http://127.0.0.1:8188" value="http://127.0.0.1:8188" spellcheck="false"
+                            autocomplete="off">
+                    </div>
+                </div>
+            </div>
+
             <!-- Live Formatted Output Preview -->
             <div class="prompt-output-card">
                 <div class="output-header">
                     <h3>CONCATENATED PROMPT OUTPUT</h3>
                     <div class="output-actions">
                         <button type="button" id="btn-copy-prompt" class="btn btn-accent">Copy Complete Prompt</button>
-                        <button type="button" id="btn-copy-comfy-queue" class="btn btn-comfy-queue"
-                            title="Copy prompt formatted for comfy_queue">
-                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-                                style="vertical-align:-1px;margin-right:4px;">
-                                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                            </svg>
-                            Copy for ComfyQueue
-                        </button>
                     </div>
                 </div>
                 <pre id="prompt-output-preview"
                     class="prompt-preview-box">Your generated prompt will appear here in real-time as you fill in details...</pre>
+
+                <div class="output-header comfy-preview-header">
+                    <h3>COMFY QUEUER OUTPUT</h3>
+                    <button type="button" id="btn-copy-comfy-preview" class="btn btn-sm btn-comfy-queue"
+                        title="Copy Comfy Queuer string">Copy String</button>
+                </div>
+                <pre id="comfy-queue-preview"
+                    class="prompt-preview-box comfy-preview-box">Comfy Queuer payload string will appear here in real-time...</pre>
             </div>
 
         </section>

@@ -1912,11 +1912,17 @@ body.drawer-open .builder-drawer-toggle {
     background: rgba(251, 146, 60, 0.06);
 }
 
-.btn-comfy-queue:hover {
+.btn-comfy-queue:hover:not(:disabled) {
     background: rgba(251, 146, 60, 0.15);
     border-color: #fb923c;
     color: #fed7aa;
     box-shadow: 0 0 10px rgba(251, 146, 60, 0.3);
+}
+
+.btn-comfy-queue:disabled,
+.btn-comfy-queue.is-dispatching {
+    opacity: 0.65;
+    cursor: wait;
 }
 
 
@@ -2565,7 +2571,8 @@ body.drawer-open .builder-drawer-toggle {
 }
 
 .seed-input-group label,
-.steps-input-group label {
+.steps-input-group label,
+.batch-input-group label {
     font-family: var(--font-mono);
     font-size: 11px;
     color: #a1a1aa;
@@ -2632,8 +2639,9 @@ body.drawer-open .builder-drawer-toggle {
     transform: rotate(180deg);
 }
 
-.steps-input-group {
-    width: 90px;
+.steps-input-group,
+.batch-input-group {
+    width: 82px;
     flex-shrink: 0;
     display: flex;
     flex-direction: column;
@@ -3147,6 +3155,119 @@ body.drawer-open .builder-drawer-toggle {
     transform: rotate(-180deg);
 }
 
+/* --- COMFYUI DISPATCH Card Styling --- */
+.comfy-dispatch-card {
+    border-color: rgba(251, 146, 60, 0.25);
+    background: linear-gradient(135deg, #12100e 0%, #1c130b 100%);
+    transition: all 0.25s ease;
+}
+
+.comfy-dispatch-card .card-section-title {
+    color: #fb923c;
+    border-bottom-color: rgba(251, 146, 60, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.comfy-dispatch-card .tag-badge {
+    color: #fb923c;
+    background: rgba(251, 146, 60, 0.1);
+    border-color: rgba(251, 146, 60, 0.25);
+}
+
+.comfy-status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    color: var(--text);
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 3px 8px;
+    border-radius: 12px;
+    white-space: nowrap;
+}
+
+.comfy-status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.comfy-status-dot.status-online {
+    background: #00ff88;
+    box-shadow: 0 0 8px rgba(0, 255, 136, 0.7);
+}
+
+.comfy-status-dot.status-offline {
+    background: #ff4444;
+    box-shadow: 0 0 8px rgba(255, 68, 68, 0.7);
+}
+
+.comfy-status-dot.status-connecting {
+    background: #fbbf24;
+    box-shadow: 0 0 8px rgba(251, 191, 36, 0.7);
+}
+
+.comfy-dispatch-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px 12px;
+}
+
+.comfy-field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+
+.comfy-field-url {
+    grid-column: 1 / -1;
+}
+
+.comfy-field-group label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.8px;
+    color: #fdba74;
+    text-transform: uppercase;
+}
+
+.comfy-dispatch-input {
+    width: 100%;
+    background: #0c0a08;
+    border: 1px solid rgba(251, 146, 60, 0.25);
+    border-radius: 4px;
+    color: var(--text-bright);
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    padding: 7px 10px;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.comfy-dispatch-input:focus {
+    border-color: #fb923c;
+    box-shadow: 0 0 0 2px rgba(251, 146, 60, 0.18);
+}
+
+.comfy-workflow-select {
+    cursor: pointer;
+    appearance: auto;
+}
+
+.comfy-workflow-select option {
+    background: #141210;
+    color: var(--text-bright);
+}
+
 .warning-icon {
     font-size: 16px;
     flex-shrink: 0;
@@ -3566,6 +3687,22 @@ body.drawer-open .builder-drawer-toggle {
     overflow-y: auto;
 }
 
+.comfy-preview-header {
+    margin-top: 4px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+}
+
+.comfy-preview-header h3 {
+    color: #fb923c;
+}
+
+.comfy-preview-box {
+    border-color: rgba(251, 146, 60, 0.2);
+    border-left: 3px solid #fb923c;
+    color: #fdba74;
+}
+
 /* --- Toast Notification --- */
 .toast {
     position: fixed;
@@ -3599,6 +3736,14 @@ body.drawer-open .builder-drawer-toggle {
 .toast.fading {
     opacity: 0;
     transform: translateX(-50%) translateY(-10px);
+}
+
+.toast.toast-error {
+    color: var(--danger);
+    border-color: rgba(255, 68, 68, 0.6);
+    box-shadow:
+        0 0 20px rgba(255, 68, 68, 0.25),
+        0 4px 30px rgba(0, 0, 0, 0.8);
 }
 
 /* --- Footer --- */

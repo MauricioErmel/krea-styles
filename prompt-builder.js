@@ -403,6 +403,7 @@ function updateTitleOutput() {
 
     if (!title) {
         outputElem.innerHTML = `<span class="title-placeholder">Type a custom title or select styles above...</span>`;
+        updateComfyQueuePreview();
         return;
     }
 
@@ -436,6 +437,7 @@ function updateTitleOutput() {
     });
 
     outputElem.innerHTML = html;
+    updateComfyQueuePreview();
 }
 
 /**
@@ -558,6 +560,7 @@ function updateResolutionSummary() {
     const mp = ((w * h) / 1000000).toFixed(2);
 
     badge.textContent = `${mp} MP • ${w} × ${h}`;
+    updateComfyQueuePreview();
 }
 
 /**
@@ -706,14 +709,22 @@ function initResolutionSection() {
         });
     }
 
-    // Random seed button
+    // Random seed button & Seed/Steps live preview sync
     const randomSeedBtn = document.getElementById('btn-random-seed');
     const seedInput = document.getElementById('seed-input');
+    const stepsInput = document.getElementById('steps-input');
     if (randomSeedBtn && seedInput) {
         randomSeedBtn.addEventListener('click', () => {
             const randomSeed = Math.floor(Math.random() * 10000000000);
             seedInput.value = randomSeed;
+            updateComfyQueuePreview();
         });
+    }
+    if (seedInput) {
+        seedInput.addEventListener('input', updateComfyQueuePreview);
+    }
+    if (stepsInput) {
+        stepsInput.addEventListener('input', updateComfyQueuePreview);
     }
 
     updateResolutionChipStates();
@@ -797,6 +808,7 @@ function updateLoraWeightsSection() {
                 const val = parseFloat(e.target.value);
                 numInput.value = val;
                 style.weight = val;
+                updateComfyQueuePreview();
             });
 
             numInput.addEventListener('input', (e) => {
@@ -805,6 +817,7 @@ function updateLoraWeightsSection() {
                 val = Math.max(0.1, Math.min(2.0, val));
                 slider.value = val;
                 style.weight = val;
+                updateComfyQueuePreview();
             });
 
             numInput.addEventListener('change', (e) => {
@@ -814,6 +827,7 @@ function updateLoraWeightsSection() {
                 numInput.value = val;
                 slider.value = val;
                 style.weight = val;
+                updateComfyQueuePreview();
             });
         }
 
@@ -823,6 +837,7 @@ function updateLoraWeightsSection() {
                 style.weight = defVal;
                 if (slider) slider.value = defVal;
                 if (numInput) numInput.value = defVal;
+                updateComfyQueuePreview();
             });
         }
     });
@@ -870,6 +885,7 @@ function savePassiveLorasState() {
     } catch {
         // Ignore
     }
+    updateComfyQueuePreview();
 }
 
 /**
@@ -1191,6 +1207,15 @@ function buildComfyQueueText() {
 
 
 /**
+ * Update live Comfy Queuer payload preview box
+ */
+function updateComfyQueuePreview() {
+    const comfyPreviewElem = document.getElementById('comfy-queue-preview');
+    if (!comfyPreviewElem) return;
+    comfyPreviewElem.textContent = buildComfyQueueText();
+}
+
+/**
  * Update live preview output and badges
  */
 function updatePromptOutputPreview() {
@@ -1199,6 +1224,8 @@ function updatePromptOutputPreview() {
         const text = buildPromptText();
         previewElem.textContent = text || 'Your generated prompt will appear here in real-time as you fill in details...';
     }
+
+    updateComfyQueuePreview();
 
     // Update drawer badge status
     updateDrawerBadge();
@@ -1534,32 +1561,22 @@ function initPromptBuilder() {
     const copyBtnTop = document.getElementById('btn-copy-prompt-top');
     if (copyBtnTop) copyBtnTop.addEventListener('click', handleCopyPrompt);
 
-    // Bind Copy for ComfyQueue buttons
-    const handleCopyComfyQueue = async () => {
-        const text = buildComfyQueueText();
-        if (!text) {
-            if (typeof showToast === 'function') showToast('NO PROMPT CONTENT TO COPY');
-            return;
-        }
-        let success = false;
-        if (typeof copyToClipboard === 'function') {
-            success = await copyToClipboard(text);
-        } else {
-            try {
-                await navigator.clipboard.writeText(text);
-                success = true;
-            } catch { success = false; }
-        }
-        if (typeof showToast === 'function') {
-            showToast(success ? 'COMFYQUEUE PROMPT COPIED!' : 'COPY FAILED');
-        }
-    };
+    // Bind Dispatch to ComfyUI button (top header)
+    const dispatchBtnTop = document.getElementById('btn-dispatch-comfy-top');
+    if (dispatchBtnTop) dispatchBtnTop.addEventListener('click', dispatchToComfyUI);
 
-    const comfyQueueBtn = document.getElementById('btn-copy-comfy-queue');
-    if (comfyQueueBtn) comfyQueueBtn.addEventListener('click', handleCopyComfyQueue);
-
-    const comfyQueueBtnTop = document.getElementById('btn-copy-comfy-queue-top');
-    if (comfyQueueBtnTop) comfyQueueBtnTop.addEventListener('click', handleCopyComfyQueue);
+    // Bind Copy Comfy Queuer string button (preview card)
+    const copyComfyPreviewBtn = document.getElementById('btn-copy-comfy-preview');
+    if (copyComfyPreviewBtn) {
+        copyComfyPreviewBtn.addEventListener('click', async () => {
+            const text = buildComfyQueueText();
+            if (!text) return;
+            const success = typeof copyToClipboard === 'function' ? await copyToClipboard(text) : false;
+            if (typeof showToast === 'function') {
+                showToast(success ? 'COMFY QUEUER STRING COPIED!' : 'COPY FAILED', !success);
+            }
+        });
+    }
 
     // Bind Clear Buttons
     bindClearButtons(document, (targetId) => {
@@ -1586,6 +1603,9 @@ function initPromptBuilder() {
 
     // Initialize Passive LoRAs section
     initPassiveLorasSection();
+
+    // Initialize ComfyUI Dispatch section (workflow, batch size, server URL)
+    initComfyDispatchSection();
 
     // Initial update
     updatePromptOutputPreview();
@@ -1620,3 +1640,264 @@ window.closeBuilderDrawer = closeBuilderDrawer;
 window.toggleBuilderDrawer = toggleBuilderDrawer;
 window.pulseBuilderToggleBtn = pulseBuilderToggleBtn;
 window.buildComfyQueueText = buildComfyQueueText;
+window.dispatchToComfyUI = dispatchToComfyUI;
+window.initComfyDispatchSection = initComfyDispatchSection;
+
+// ==============================================
+// COMFYUI QUEUE BRIDGE (hud.py / comfy_queue.py)
+// ==============================================
+
+const COMFY_QUEUE_HUD_URL = 'http://127.0.0.1:7860';
+let isDispatchingToComfy = false;
+let comfyStatusPollInterval = null;
+
+function setDispatchButtonsState(dispatching) {
+    const btn = document.getElementById('btn-dispatch-comfy-top');
+    if (!btn) return;
+    btn.disabled = dispatching;
+    btn.classList.toggle('is-dispatching', dispatching);
+    const label = btn.querySelector('.btn-dispatch-label');
+    if (label) {
+        label.textContent = dispatching ? 'DISPATCHING...' : 'DISPATCH TO COMFYUI';
+    }
+}
+
+function populateComfyWorkflowOptions(workflows, activeFile) {
+    const selectElem = document.getElementById('active-workflow-name');
+    if (!selectElem) return;
+
+    const currentOptions = Array.from(selectElem.options)
+        .map(o => o.value)
+        .filter(Boolean);
+
+    let list = [];
+    if (Array.isArray(workflows) && workflows.length > 0) {
+        list = [...workflows];
+    } else if (currentOptions.length > 0) {
+        list = [...currentOptions];
+    } else {
+        list = ['workflow.json'];
+    }
+
+    if (activeFile && !list.includes(activeFile)) {
+        list.push(activeFile);
+    }
+
+    const listChanged =
+        currentOptions.length !== list.length ||
+        currentOptions.some((val, idx) => val !== list[idx]);
+
+    if (listChanged) {
+        const previousValue = selectElem.value;
+        selectElem.innerHTML = '';
+        list.forEach(wf => {
+            const opt = document.createElement('option');
+            opt.value = wf;
+            opt.textContent = wf;
+            selectElem.appendChild(opt);
+        });
+        if (activeFile && list.includes(activeFile)) {
+            selectElem.value = activeFile;
+        } else if (previousValue && list.includes(previousValue)) {
+            selectElem.value = previousValue;
+        }
+    } else if (activeFile && !selectElem.matches(':focus') && list.includes(activeFile)) {
+        selectElem.value = activeFile;
+    }
+}
+
+async function fetchComfyWorkflows() {
+    try {
+        const res = await fetch(`${COMFY_QUEUE_HUD_URL}/api/workflows`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (Array.isArray(data.workflows) && data.workflows.length > 0) {
+            populateComfyWorkflowOptions(data.workflows, data.workflow_file);
+        }
+    } catch {
+        // Bridge offline; status poller handles UI indicator
+    }
+}
+
+async function selectComfyWorkflow(workflowFile) {
+    if (!workflowFile) return;
+    try {
+        const res = await fetch(`${COMFY_QUEUE_HUD_URL}/api/workflow`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ workflow: workflowFile })
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+            populateComfyWorkflowOptions(data.workflows, data.workflow_file);
+            const selectElem = document.getElementById('active-workflow-name');
+            if (selectElem) selectElem.value = data.workflow_file;
+            if (typeof showToast === 'function') {
+                showToast(`WORKFLOW SET TO ${data.workflow_file}`);
+            }
+        } else {
+            if (typeof showToast === 'function') {
+                showToast(data.error || `FAILED TO LOAD WORKFLOW: ${workflowFile}`, true);
+            }
+            checkComfyBridgeStatus();
+        }
+    } catch {
+        if (typeof showToast === 'function') {
+            showToast('COMFY_QUEUE BRIDGE OFFLINE (START hud.py)', true);
+        }
+    }
+}
+
+async function checkComfyBridgeStatus() {
+    const statusDot = document.getElementById('comfy-status-dot');
+    const statusText = document.getElementById('comfy-status-text');
+    const serverUrlInput = document.getElementById('server-url-input');
+
+    try {
+        const res = await fetch(`${COMFY_QUEUE_HUD_URL}/api/status`, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+
+        if (data.comfy_connected) {
+            if (statusDot) statusDot.className = 'comfy-status-dot status-online';
+            if (statusText) statusText.textContent = 'COMFYUI ONLINE';
+        } else {
+            if (statusDot) statusDot.className = 'comfy-status-dot status-offline';
+            if (statusText) statusText.textContent = 'COMFYUI OFFLINE';
+        }
+
+        if (data.workflows || data.workflow_file) {
+            populateComfyWorkflowOptions(data.workflows, data.workflow_file);
+        }
+
+        const hasSavedUrl = !!localStorage.getItem('krea_comfy_server_url');
+        if (data.server_url && serverUrlInput && !hasSavedUrl && !serverUrlInput.matches(':focus')) {
+            serverUrlInput.value = data.server_url;
+        }
+    } catch {
+        if (statusDot) statusDot.className = 'comfy-status-dot status-offline';
+        if (statusText) statusText.textContent = 'BRIDGE OFFLINE';
+    }
+}
+
+async function dispatchToComfyUI() {
+    if (isDispatchingToComfy) return;
+
+    const rawPromptCheck = buildPromptText().trim();
+    if (!rawPromptCheck) {
+        if (typeof showToast === 'function') {
+            showToast('NO PROMPT CONTENT TO DISPATCH', true);
+        }
+        return;
+    }
+
+    const comfyText = buildComfyQueueText();
+    const workflowSelect = document.getElementById('active-workflow-name');
+    const batchSizeInput = document.getElementById('batch-size-input');
+    const serverUrlInput = document.getElementById('server-url-input');
+
+    const selectedWorkflow = workflowSelect ? workflowSelect.value : undefined;
+    const rawBatchSize = batchSizeInput ? parseInt(batchSizeInput.value, 10) : 2;
+    const batchSize = (!Number.isNaN(rawBatchSize) && rawBatchSize > 0) ? rawBatchSize : 2;
+    const serverUrl = serverUrlInput ? serverUrlInput.value.trim() : '';
+
+    isDispatchingToComfy = true;
+    setDispatchButtonsState(true);
+
+    try {
+        const response = await fetch(`${COMFY_QUEUE_HUD_URL}/api/queue`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                prompt: comfyText,
+                prefix: 'ComfyUI',
+                batch_size: batchSize,
+                server_url: serverUrl || undefined,
+                workflow: selectedWorkflow || undefined
+            })
+        });
+
+        const result = await response.json();
+
+        if (response.ok && result.success) {
+            const count = result.queued_count || 1;
+            if (typeof showToast === 'function') {
+                showToast(`DISPATCHED TO COMFYUI! (${count} QUEUED)`);
+            }
+        } else {
+            const errMsg = result.error || 'DISPATCH FAILED — CHECK COMFYUI SERVER';
+            if (typeof showToast === 'function') {
+                showToast(errMsg, true);
+            }
+        }
+    } catch {
+        if (typeof showToast === 'function') {
+            showToast('COMFY_QUEUE OFFLINE — RUN hud.py / Queuer.bat', true);
+        }
+    } finally {
+        isDispatchingToComfy = false;
+        setDispatchButtonsState(false);
+    }
+}
+
+function initComfyDispatchSection() {
+    const workflowSelect = document.getElementById('active-workflow-name');
+    const batchSizeInput = document.getElementById('batch-size-input');
+    const serverUrlInput = document.getElementById('server-url-input');
+
+    // Restore persisted batch size & server URL
+    try {
+        const savedBatch = localStorage.getItem('krea_comfy_batch_size');
+        if (savedBatch && batchSizeInput) {
+            const parsed = parseInt(savedBatch, 10);
+            if (!Number.isNaN(parsed) && parsed > 0) {
+                batchSizeInput.value = parsed;
+            }
+        }
+        const savedUrl = localStorage.getItem('krea_comfy_server_url');
+        if (savedUrl && serverUrlInput) {
+            serverUrlInput.value = savedUrl;
+        }
+    } catch {
+        // Ignore storage errors
+    }
+
+    if (workflowSelect) {
+        workflowSelect.addEventListener('change', (e) => {
+            selectComfyWorkflow(e.target.value);
+        });
+    }
+
+    if (batchSizeInput) {
+        batchSizeInput.addEventListener('change', () => {
+            let val = parseInt(batchSizeInput.value, 10);
+            if (Number.isNaN(val) || val < 1) val = 2;
+            if (val > 64) val = 64;
+            batchSizeInput.value = val;
+            try {
+                localStorage.setItem('krea_comfy_batch_size', String(val));
+            } catch { /* ignore */ }
+        });
+    }
+
+    if (serverUrlInput) {
+        serverUrlInput.addEventListener('change', () => {
+            const val = serverUrlInput.value.trim();
+            try {
+                if (val) {
+                    localStorage.setItem('krea_comfy_server_url', val);
+                } else {
+                    localStorage.removeItem('krea_comfy_server_url');
+                }
+            } catch { /* ignore */ }
+        });
+    }
+
+    fetchComfyWorkflows();
+    checkComfyBridgeStatus();
+
+    if (comfyStatusPollInterval) {
+        clearInterval(comfyStatusPollInterval);
+    }
+    comfyStatusPollInterval = setInterval(checkComfyBridgeStatus, 5000);
+}
