@@ -1753,8 +1753,13 @@ async function checkComfyBridgeStatus() {
     const statusText = document.getElementById('comfy-status-text');
     const serverUrlInput = document.getElementById('server-url-input');
 
+    const customUrl = serverUrlInput ? serverUrlInput.value.trim() : '';
+    const statusEndpoint = customUrl
+        ? `${COMFY_QUEUE_HUD_URL}/api/status?server_url=${encodeURIComponent(customUrl)}`
+        : `${COMFY_QUEUE_HUD_URL}/api/status`;
+
     try {
-        const res = await fetch(`${COMFY_QUEUE_HUD_URL}/api/status`, { cache: 'no-store' });
+        const res = await fetch(statusEndpoint, { cache: 'no-store' });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
 
@@ -1890,6 +1895,7 @@ function initComfyDispatchSection() {
                     localStorage.removeItem('krea_comfy_server_url');
                 }
             } catch { /* ignore */ }
+            checkComfyBridgeStatus();
         });
     }
 
